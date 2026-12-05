@@ -223,10 +223,13 @@ input[type=search]{width:100%;max-width:100%;border:1px solid var(--line);backgr
 .atag.permis{background:rgba(62,154,98,.15);color:var(--B)}
 .archbox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-radius:14px;padding:12px 16px;margin:0 0 14px;background:var(--chip)}
 .archbox.permis{background:rgba(62,154,98,.15)}
-.archbox b{display:block}.archbox span{color:var(--muted);font-size:.9rem}
+.archbox b{display:block}.archbox span{display:block;color:var(--muted);font-size:.9rem;margin-top:4px}
 .archsec{text-align:center;margin-top:22px}
 .archch{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .archch>span{width:100%;color:var(--muted);font-size:.92rem;margin-bottom:2px}
+.archch input[type=date]{width:auto;flex:0 1 190px}
+.archbox .pdate{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);margin-top:4px}
+.archbox .pdate input[type=date]{width:auto;padding:6px 10px;background:var(--surface)}
 .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
 .lhead h1{font-family:var(--display);font-weight:800;font-size:1.4rem;margin:0}.lhead h1 span{font-size:.95rem;color:var(--muted);margin-left:4px}
 .btn.small{min-height:42px;padding:9px 14px;font-size:.9rem;background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
@@ -928,7 +931,7 @@ const age=iso=>{if(!iso)return null;const b=new Date(iso),d=new Date();let a=d.g
 let query='',tab='suivis';
 const arch=e=>e&&e.archive&&e.archive.motif?e.archive:null;
 const ARCH={permis:'Permis obtenu',nouvelles:'Sans nouvelles'};
-const atag=e=>{const a=arch(e);return a?`<span class="atag ${esc(a.motif)}">${ARCH[a.motif]||'Archivé'}${a.date?`, le ${shortDate(a.date)}`:''}</span>`:''};
+const atag=e=>{const a=arch(e);if(!a)return '';const pd=a.motif==='permis'&&a.permis;return `<span class="atag ${esc(a.motif)}">${ARCH[a.motif]||'Archivé'}${pd?` le ${frDate(a.permis)}`:a.date?`, le ${shortDate(a.date)}`:''}</span>`};
 const isoToday=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 function renderList(){
   const all=RC.eleves().map(dossier).sort((a,b)=>b.last-a.last);
@@ -965,7 +968,7 @@ function renderDossier(id){
   const ok=d.ex.filter(x=>x.result&&x.result.status==='favorable').length;
   $('#view').innerHTML=`
   <a href="#" class="back">‹ Tous les élèves</a>
-  ${arch(e)?`<div class="archbox ${esc(arch(e).motif)}"><div><b>${ARCH[arch(e).motif]||'Archivé'}</b><span>Dossier archivé${arch(e).date?` le ${frDate(arch(e).date)}`:''}</span></div><button type="button" class="btn small" id="unarchBtn">Réactiver le suivi</button></div>`:''}
+  ${arch(e)?`<div class="archbox ${esc(arch(e).motif)}"><div><b>${ARCH[arch(e).motif]||'Archivé'}</b>${arch(e).motif==='permis'?`<label class="pdate">Obtenu le <input type="date" id="permisEdit" value="${esc(arch(e).permis||'')}" max="${isoToday()}"></label>`:''}<span>Dossier archivé${arch(e).date?` le ${frDate(arch(e).date)}`:''}</span></div><button type="button" class="btn small" id="unarchBtn">Réactiver le suivi</button></div>`:''}
   <section class="block ident">
     ${editing?`<form id="editForm"><div class="grid">
       <label class="f">Nom<input type="text" name="nom" value="${esc(e.nom)}"></label><label class="f">Prénom<input type="text" name="prenom" value="${esc(e.prenom)}"></label>
@@ -1007,7 +1010,7 @@ function renderDossier(id){
     `<p class="empty2">Pas encore d’examen blanc.</p>`}
   </section>
   ${carnetSection(e)}
-  ${arch(e)?'':`<div class="archsec"><button type="button" class="btn sec" id="archBtn">Archiver l’élève</button><div class="archch" id="archCh" hidden><span>Pourquoi archiver ce dossier ?</span><button type="button" class="btn primary" data-arch="permis">Permis obtenu</button><button type="button" class="btn sec" data-arch="nouvelles">Sans nouvelles</button><button type="button" class="btn quiet" id="archCancel">Annuler</button></div></div>`}
+  ${arch(e)?'':`<div class="archsec"><button type="button" class="btn sec" id="archBtn">Archiver l’élève</button><div class="archch" id="archCh" hidden><span>Pourquoi archiver ce dossier ?</span><button type="button" class="btn primary" id="archPermisBtn">Permis obtenu</button><button type="button" class="btn sec" data-arch="nouvelles">Sans nouvelles</button><button type="button" class="btn quiet" id="archCancel">Annuler</button></div><div class="archch" id="archPermis" hidden><span>Date d’obtention du permis</span><input type="date" id="archPermisDate" value="${isoToday()}" max="${isoToday()}"><button type="button" class="btn primary" data-arch="permis">Archiver</button><button type="button" class="btn quiet" id="archBack">Retour</button></div></div>`}
   <button type="button" class="danger" id="delBtn">Supprimer le dossier ${esc(deN(RC.full(e)))}</button>`;
   if(d.ex.length)drawChart(d.ex);
 }
@@ -1175,7 +1178,12 @@ $('#view').addEventListener('click',e=>{
   {const lt=t.closest('[data-ltab]');if(lt){tab=lt.dataset.ltab;renderList();return}}
   if(t.closest('#archBtn')){$('#archBtn').hidden=true;$('#archCh').hidden=false;return}
   if(t.closest('#archCancel')){$('#archCh').hidden=true;$('#archBtn').hidden=false;return}
-  {const a=t.closest('[data-arch]');if(a){const id=cur(),m=a.dataset.arch;RC.updateEleve(id,{archive:{motif:m,date:isoToday(),at:Date.now()}});tab='suivis';location.hash='';toast('Dossier archivé : '+ARCH[m].toLowerCase());return}}
+  if(t.closest('#archPermisBtn')){$('#archCh').hidden=true;$('#archPermis').hidden=false;$('#archPermisDate').focus();return}
+  if(t.closest('#archBack')){$('#archPermis').hidden=true;$('#archCh').hidden=false;return}
+  {const a=t.closest('[data-arch]');if(a){const id=cur(),m=a.dataset.arch,pd=m==='permis'?$('#archPermisDate').value:'';
+    if(m==='permis'&&!pd){toast('Indiquez la date d’obtention du permis');return}
+    RC.updateEleve(id,{archive:Object.assign({motif:m,date:isoToday(),at:Date.now()},pd?{permis:pd}:{})});tab='suivis';location.hash='';
+    toast(pd?'Dossier archivé : permis obtenu le '+frDate(pd):'Dossier archivé : '+ARCH[m].toLowerCase());return}}
   if(t.closest('#unarchBtn')){const id=cur();RC.updateEleve(id,{archive:null});renderDossier(id);toast('Suivi réactivé');return}
   if(t.closest('#addBtn')){const f=$('#addForm');f.hidden=!f.hidden;if(!f.hidden)f.querySelector('[name=nom]').focus();return}
   if(t.closest('#memoBtn')){const box=document.createElement('div');box.className='shm';box.innerHTML=`<div class="shm-in"><div class="shm-h"><b>Partager un document</b><button type="button" class="shm-x" aria-label="Fermer">✕</button></div>${RC.DOCS.map((d,i)=>{const sg=d.sign&&RC.signe(cur());return `<button type="button" class="btn docpick" data-i="${i}"><b>${esc(d.title)}</b><small>${esc(d.sign?(sg?`Signé le ${frDate(sg.date)} : voir et envoyer`:'Déjà rempli à son nom, il reste à le faire signer'):d.sub)}</small></button>`}).join('')}</div>`;
@@ -1220,7 +1228,8 @@ $('#view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n
     const b=f.querySelector('[data-boite] [aria-pressed="true"]');
     RC.updateEleve(cur(),{nom:v('nom'),prenom:v('prenom'),naissance:v('naissance'),tel:v('tel'),boite:b?b.dataset.v:'manuelle'});editing=false;renderDossier(cur());toast('Informations enregistrées')}
 });
-$('#view').addEventListener('change',e=>{if(e.target.id==='crFile'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';carnetImport(RC.eleve(cur()),f)}});
+$('#view').addEventListener('change',e=>{if(e.target.id==='permisEdit'){const id=cur(),el=RC.eleve(id),a=el&&arch(el);if(a){RC.updateEleve(id,{archive:Object.assign({},a,{permis:e.target.value||''})});toast(e.target.value?'Date du permis enregistrée : '+frDate(e.target.value):'Date du permis effacée')}return}
+  if(e.target.id==='crFile'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';carnetImport(RC.eleve(cur()),f)}});
 $('#view').addEventListener('input',e=>{
   if(e.target.id==='q'){query=e.target.value;const pos=e.target.selectionStart;renderList();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}
   if(e.target.id==='notes'){const v=e.target.value,id=cur();clearTimeout(notesT);notesT=setTimeout(()=>RC.updateEleve(id,{notes:v}),500)}
