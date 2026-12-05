@@ -319,6 +319,14 @@ details.more[open]{padding-bottom:12px}
 .tip .th{font-weight:700;margin-bottom:4px}.tip .tr{display:flex;align-items:center;gap:6px;margin:2px 0}.tip .tr span{color:var(--muted)}.tip .te{color:var(--muted);margin-top:4px}
 .lk{display:inline-block;width:16px;height:0;border-top:2px solid;flex:none}.lk.real{border-color:var(--c-real)}.lk.contr{border-color:var(--c-contr)}.lk.proj{border-top-style:dashed;border-color:var(--c-real)}
 .klegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);margin:-4px 0 8px}.klegend span{display:flex;align-items:center;gap:6px}
+.mt td{vertical-align:middle}
+.mt input{width:100%;max-width:140px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
+.mt small{display:block;color:var(--muted);font-size:.74rem;font-weight:400}
+.mt td.good{color:var(--B);font-weight:700}
+.mt tr.cur td:first-child b::after{content:" (en cours)";font-weight:400;color:var(--muted);font-size:.8rem}
+@media (max-width:560px){.mt thead{display:none}.mt,.mt tbody{display:block}.mt tr{display:grid;grid-template-columns:minmax(0,1fr) 124px;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rt.mt td{border:0;padding:0}.mt td:nth-child(2){grid-row:span 1}.mt td:nth-child(2)::before{content:none}.mt input{width:120px;max-width:none}
+.mt td:nth-child(3) small{display:inline;margin-left:6px}.mt td:nth-child(4){text-align:right}.mt tr.cur td:first-child b::after{display:block}}
 .rt{width:100%;border-collapse:collapse;font-size:.9rem}
 .rt th{text-align:left;font-size:.75rem;color:var(--muted);font-weight:700;padding:4px 6px;border-bottom:1px solid var(--line)}
 .rt td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -948,6 +956,7 @@ function render(){
     <div class="kchart" id="kchart"></div></section>
   </div></div>
 
+  ${monthsHTML(s)}
   <section class="block"><h2 class="pill">Relevés</h2>
     ${s.rel.length?`<table class="rt"><thead><tr><th>Date</th><th>Compteur</th><th>Parcourus</th><th>Écart au contrat</th><th></th></tr></thead><tbody>
     ${[...s.rel].reverse().map((r,i,a)=>{const used=r.km-s.dep,prev=a[i+1],d=prev?r.km-prev.km:used,ec=used-s.expAt(r.date);
@@ -997,6 +1006,50 @@ function drawChart(s){
 }
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const o=RC.veh();if(o&&document.getElementById('kchart'))drawChart(RC.vehStats(o))},150)});
 
+
+/* ---------- mois par mois : compteur de fin de mois ---------- */
+const MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const p2=n=>String(n).padStart(2,'0');
+function monthRows(s){const today=todayISO(),stop=today<s.end?today:s.end;if(!s.start||s.start>stop)return[];
+  let[y,m]=s.start.split('-').map(Number);const rows=[];let prevFin=null;
+  for(let guard=0;guard<240;guard++){const key=`${y}-${p2(m)}`;if(key>stop.slice(0,7))break;
+    const ny=m===12?y+1:y,nm=m===12?1:m+1,mStart=`${key}-01`,next=`${ny}-${p2(nm)}-01`;
+    const lastD=`${key}-${p2(new Date(Date.UTC(y,m,0)).getUTCDate())}`;
+    const a=mStart>s.start?mStart:s.start,b=next<s.end?next:s.end,prevu=Math.max(0,s.expAt(b)-s.expAt(a));
+    const cur=key===today.slice(0,7),date=cur?today:(lastD<s.end?lastD:s.end);
+    const inM=s.rel.filter(r=>r.date.slice(0,7)===key),fin=inM[inM.length-1]||null;
+    const base=rows.length?(prevFin?prevFin.km:null):s.dep,kmM=fin&&base!=null?fin.km-base:null;
+    rows.push({key,label:MOISL[m-1].charAt(0).toUpperCase()+MOISL[m-1].slice(1)+' '+y,fin,kmM,prevu,cur,date,miss:rows.length&&!prevFin});
+    prevFin=fin;y=ny;m=nm}
+  return rows}
+function monthsHTML(s){const rows=monthRows(s);
+  if(!rows.length)return `<section class="block"><h2 class="pill">Mois par mois</h2><p class="lead" style="margin:0">Le suivi mois par mois commencera le ${frDate(s.start)}.</p></section>`;
+  return `<section class="block" id="mois"><h2 class="pill">Mois par mois</h2>
+    <p class="lead">Notez le compteur à la fin de chaque mois : l’appli calcule les kilomètres faits dans le mois et les compare au contrat.</p>
+    <table class="rt mt"><thead><tr><th>Mois</th><th>Compteur fin de mois</th><th>Km du mois</th><th>Par rapport au contrat</th></tr></thead><tbody>
+    ${rows.map(r=>{const ec=r.kmM!=null?r.kmM-r.prevu:null;
+      const ecc=ec==null?'':r.cur?(ec>0?'warn':'good'):ec>r.prevu*.1?'over':ec>0?'warn':'good';
+      const ect=ec==null?(r.miss&&r.fin?'<small>compteur du mois précédent manquant</small>':'–'):r.cur?(ec>0?`+${km(ec)} km`:`reste ${km(-ec)} km`):`${ec>=0?'+':'−'}${km(Math.abs(ec))} km`;
+      return `<tr class="${r.cur?'cur':''}"><td><b>${esc(r.label)}</b></td>
+        <td><input type="number" inputmode="numeric" min="0" step="1" data-mkm="${r.key}" data-date="${r.date}" data-id="${r.fin?esc(r.fin.id):''}" value="${r.fin?r.fin.km:''}" placeholder="Compteur" aria-label="Compteur fin ${esc(r.label)}">${r.fin&&r.fin.date!==r.date?`<small>relevé du ${frDate(r.fin.date)}</small>`:''}</td>
+        <td>${r.kmM!=null?`<b>${km(r.kmM)}</b> km`:'–'}<small>prévu ${km(r.prevu)} km</small></td>
+        <td class="${ecc}">${ect}</td></tr>`}).join('')}
+    </tbody></table></section>`}
+function checkReading(o,d,n,exceptId){const dep=+o.contrat.depart||0;if(n<dep)return `Le compteur ne peut pas être sous ${km(dep)} km (livraison)`;
+  const rel=o.releves.filter(r=>r.id!==exceptId&&r.date!==d),before=rel.filter(r=>r.date<d).sort((a,b)=>b.date.localeCompare(a.date))[0],after=rel.filter(r=>r.date>d).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  if(before&&n<before.km)return `Le ${frDate(before.date)}, le compteur indiquait déjà ${km(before.km)} km`;
+  if(after&&n>after.km)return `Le ${frDate(after.date)}, le compteur indiquait ${km(after.km)} km`;return null}
+function rerenderKeep(){setTimeout(()=>{const a=document.activeElement,k=a&&a.dataset?a.dataset.mkm:null;render();if(k){const n=document.querySelector(`[data-mkm="${k}"]`);if(n)n.focus({preventScroll:true})}},0)}
+$('#view').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-mkm]')){e.preventDefault();e.target.blur()}});
+$('#view').addEventListener('change',e=>{const i=e.target.closest('[data-mkm]');if(!i)return;
+  const o=RC.veh();if(!o)return;const raw=i.value.trim(),id=i.dataset.id,r0=id?o.releves.find(x=>x.id===id):null;
+  const lab=i.getAttribute('aria-label').replace('Compteur fin ',''),lw=lab.charAt(0).toLowerCase()+lab.slice(1),deL=(/^[aeiouyàâéèêîôûh]/i.test(lw)?'d’':'de ')+lw;
+  if(raw===''){if(r0){if(!confirm(`Effacer le compteur ${deL} (${km(r0.km)} km) ?`)){rerenderKeep();return}
+    o.releves=o.releves.filter(x=>x.id!==r0.id);RC.vehSave(o);rerenderKeep();toast('Compteur '+deL+' effacé')}return}
+  const n=Math.round(+raw.replace(/\s/g,''));if(!(n>=0)){toast('Indiquez le compteur en kilomètres');rerenderKeep();return}
+  const d=r0?r0.date:i.dataset.date,err=checkReading(o,d,n,r0?r0.id:null);if(err){toast(err);rerenderKeep();return}
+  if(r0)r0.km=n;else{o.releves=o.releves.filter(x=>x.date!==d);o.releves.push({id:newId(),date:d,km:n})}
+  RC.vehSave(o);rerenderKeep();toast(`${lab} : ${km(n)} km enregistrés`);RC.check()});
 /* ---------- événements ---------- */
 $('#view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n=>(f.querySelector(`[name=${n}]`)||{}).value;
   if(f.id==='cform'){const c={vehicule:v('vehicule').trim(),debut:v('debut'),duree:+v('duree'),km:+v('km'),depart:v('depart')===''?'':+v('depart'),prix:v('prix').trim()};
