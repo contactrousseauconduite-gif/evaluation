@@ -130,7 +130,7 @@ details.help li b{display:inline-block;min-width:1.8rem;color:var(--ink)}
 .exs{width:100%;align-items:stretch}.extot span{font-weight:400;font-size:.92rem}
 .exc[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff}
 .fch{margin:2px 0 6px;font-size:1.05rem;background:rgba(255,255,255,.14);border-radius:10px;padding:6px 10px;display:inline-block}.fch:empty{display:none}
-.extot{margin-top:10px;font-size:1rem;font-weight:700}
+.extot{margin-top:10px;font-size:1rem;font-weight:700}.extot b{font-family:var(--display);font-size:1.6rem}.exh .exl{width:100%;align-items:center;text-align:center}
 .exnote{margin:0;font-size:1rem;font-weight:700;color:var(--ink);background:var(--chip);border-left:5px solid var(--navy);border-radius:10px;padding:12px 14px;line-height:1.4}.exnote:empty{display:none}
 .fine{font-size:.8rem;color:var(--muted);margin:6px 0 0;font-style:italic}
 
@@ -350,8 +350,9 @@ window.RC=(function(){
     return `<div class="pick"><label class="f">Élève déjà suivi ?<input type="search" data-eleve-search placeholder="Rechercher par nom ou prénom" autocomplete="off"></label>
       <div class="pick-res" data-eleve-results></div><p class="pick-hint">Nouvel élève ? Remplissez la fiche, son dossier sera créé à l’enregistrement.</p></div>`}
   function results(q){const n=norm(q);let l=eleves();
-    l=n?l.filter(e=>norm(full(e)+' '+full({prenom:e.nom,nom:e.prenom})).includes(n)):l.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-    return l.slice(0,6).map(e=>`<button type="button" data-eleve-pick="${esc(e.id)}"><b>${esc(full(e))}</b>${e.tel?`<small>${esc(e.tel)}</small>`:''}</button>`).join('')||'<p class="pick-hint">Aucun élève trouvé.</p>'}
+    const isA=e=>!!(e.archive&&e.archive.motif);
+    l=n?l.filter(e=>norm(full(e)+' '+full({prenom:e.nom,nom:e.prenom})).includes(n)).sort((a,b)=>isA(a)-isA(b)):l.filter(e=>!isA(e)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    return l.slice(0,6).map(e=>{const sm=[isA(e)?'Archivé':'',e.tel||''].filter(Boolean).map(esc).join(' · ');return `<button type="button" data-eleve-pick="${esc(e.id)}"><b>${esc(full(e))}</b>${sm?`<small>${sm}</small>`:''}</button>`}).join('')||'<p class="pick-hint">Aucun élève trouvé.</p>'}
   const showRes=inp=>{const box=inp.closest('.pick').querySelector('[data-eleve-results]');box.innerHTML=results(inp.value)};
   document.addEventListener('input',e=>{if(e.target.matches('[data-eleve-search]'))showRes(e.target)});
   document.addEventListener('focusin',e=>{if(e.target.matches('[data-eleve-search]'))showRes(e.target)});
@@ -485,7 +486,7 @@ window.RC=(function(){
   const pages=(b,n,pad)=>Array.from({length:n},(_,i)=>`${b}-${pad?String(i+1).padStart(2,'0'):i+1}.jpg`);
   const DOCS=[{url:'presentation-rousseau-conduite-v3.pdf',title:'Présentation et inscription',sub:'3 pages : qui je suis, les 5 étapes pour s’inscrire, les infos pratiques',jpg:pages('presentation-v3-page',3),
      text:'Bonjour,\n\nComme convenu au téléphone, voici ma présentation et les étapes pour vous inscrire. Vous y trouverez aussi les points de rendez-vous et les liens utiles.\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
-    {url:'volume-de-formation.pdf',title:'Volume de formation',sub:'1 page, les heures proposées selon le résultat',jpg:pages('volume-de-formation-page',1),
+    {url:'volume-de-formation-v2.pdf',title:'Volume de formation',sub:'1 page, les heures proposées selon le résultat',jpg:pages('volume-de-formation-v2-page',1),
      text:'Bonjour,\n\nVoici le tableau qui explique comment le résultat de votre évaluation de départ détermine le nombre d’heures de conduite que je vous propose.\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
     {url:'les-100-questions-v2.pdf',title:'Les 100 questions de vérification',sub:'11 pages, toutes les séries avec leurs réponses',jpg:pages('questions-v2-page',11,true)},
     {url:'vos-donnees-personnelles.pdf',title:'Vos données personnelles',sub:'1 page, à faire signer lors de l’évaluation de départ',jpg:pages('donnees-page',1),sign:true},
@@ -853,9 +854,10 @@ function pro(){let p={};try{p=JSON.parse(lsGet(LS_PRO))||{}}catch(e){}return{for
 const fourch=h=>{h=+h;if(!h||isNaN(h))return null;const lo=Math.max(20,Math.floor(h/5)*5);return[lo,lo+4]};
 const fTxt=h=>{const f=fourch(h);return f?`${f[0]} à ${f[1]} h`:''};
 const defExam=()=>1;
-/* 1 h pour l’examen ; 2 h si l’élève souhaite que Fabien l’amène au centre d’examen */
-const exTxt=(tu,x)=>x>=2?' (accompagnement jusqu’au centre d’examen compris)':' (ou 2 heures avec accompagnement jusqu’au centre d’examen)';
-const hEx=()=>+S.hExam||0;
+/* total à prévoir : 1 h d’évaluation de départ + heures de formation + 1 h pour le passage de l’examen pratique */
+const H_EVAL=1,H_EXAM=1;
+const totH=p=>H_EVAL+(+p||0)+H_EXAM;
+const hEx=()=>H_EXAM;
 function blank(){const p=pro();return{v:2,bareme:2,id:newId(),createdAt:Date.now(),updatedAt:Date.now(),date:todayISO(),
   nom:'',prenom:'',naissance:'',adresse:'',cp:'',ville:'',tel:'',niveau:'',profession:'',nationalite:'',oeilD:'',oeilG:'',correction:null,incompat:'',visite:null,
   boite:'manuelle',permis:null,permisDate:'',conduite:null,avecQui:null,ou:null,sinon:[],
@@ -955,8 +957,7 @@ function renderForm(){
       <div class="num" id="num">–</div><button type="button" class="step" id="plus" aria-label="Ajouter une heure">+</button></div>
       <div class="fch" id="fch"></div>
       <div class="meta" id="meta"></div><button type="button" class="reset" id="reset" hidden>Revenir au calcul automatique</button>
-      <div class="exh"><div class="exl"><b>Examen pratique</b><small>Heures à prévoir en plus, non comprises dans les forfaits de leçons</small></div>
-        <div class="exs" role="group" aria-label="Heures pour l’examen pratique"><button type="button" class="exc" id="exOne">1 heure<small>Passage de l’examen</small></button><button type="button" class="exc" id="exTwo">2 heures<small>Examen et accompagnement<br>jusqu’au centre d’examen</small></button></div></div>
+      <div class="exh"><div class="exl"><b>Total à prévoir</b></div></div>
       <div class="extot" id="exTot"></div></div>
   </div></div>
 
@@ -1019,10 +1020,10 @@ function updateDerived(){
     (c.ans?(c.theo?`<br>Théorie conseillée : environ ${c.theo} h`:'<br>Théorie : selon les aptitudes de l’élève'):'');
   $('#minus').disabled=h==null||h<=c.min;$('#plus').disabled=h==null;$('#reset').hidden=S.pratique==null;
   $('#pratMirror').value=h==null?'':`${h} h (fourchette ${fTxt(h)})`;
-  const x=hEx(),hr=retenue(c).p||h;$('#exOne').setAttribute('aria-pressed',x===1);$('#exTwo').setAttribute('aria-pressed',x>=2);
-  $('#exTot').innerHTML=h==null?'':x?`Total à prévoir : <b>${(+hr||0)+x} heures</b><br><span>${hr} h de formation et ${x} h pour l’examen pratique</span>`:'Sélectionnez 1 heure ou 2 heures pour l’examen pratique';
-  $('#exMirror').value=x>=2?'2 heures (accompagnement compris)':x?'1 heure':'Non renseigné';
-  $('#exNote').textContent=h==null||!x?'':`Total à prévoir : ${(+hr||0)+x} heures, soit ${hr} h de formation et ${x} h pour l’examen pratique${x>=2?', accompagnement jusqu’au centre d’examen compris':' (ou 2 heures avec accompagnement jusqu’au centre d’examen)'}. ${x>1?'Ces heures ne sont pas comprises':'Cette heure n’est pas comprise'} dans les forfaits de leçons.`;
+  const hr=retenue(c).p||h,tot=totH(hr);
+  $('#exTot').innerHTML=h==null?'':`<b>${tot} heures</b><br><span>${H_EVAL} h d’évaluation + ${hr} h de formation + ${H_EXAM} h pour l’examen pratique</span>`;
+  $('#exMirror').value=h==null?'':'1 heure';
+  $('#exNote').textContent=h==null?'':`Total à prévoir : ${tot} heures, soit ${H_EVAL} h d’évaluation de départ, ${hr} h de formation et ${H_EXAM} h pour le passage de l’examen pratique. L’heure de passage de l’examen n’est pas comprise dans les forfaits de leçons.`;
 }
 
 /* ---------- règles de la rubrique 2 ---------- */
@@ -1073,8 +1074,6 @@ $('#viewForm').addEventListener('click',e=>{
   switch(b.id){
     case 'minus':S.pratique=Math.max(c.min,pratique(c)-1);touch();updateDerived();break;
     case 'plus':S.pratique=Math.min(99,pratique(c)+1);touch();updateDerived();break;
-    case 'exOne':S.hExam=1;touch();updateDerived();break;
-    case 'exTwo':S.hExam=2;touch();updateDerived();break;
     case 'reset':S.pratique=null;touch();updateDerived();break;
     case 'save':saveCurrent();break;
     case 'export':exportFiche();break;
@@ -1167,7 +1166,7 @@ function summary(){const c=compute(),h=pratique(c),r=retenue(c);
 Élève : ${nomComplet()}
 Résultat : ${c.pos} positifs, ${c.neg} négatifs, résultat final ${c.res>0?'+':''}${c.res} (${c.cat})
 Proposition : ${S.theorie?S.theorie+' h de théorie, ':''}${h!=null?h+' h de pratique (fourchette : '+fTxt(h)+')':'pratique non définie'}
-${hEx()?`Examen pratique : ${hEx()} heure${hEx()>1?'s':''} en plus${exTxt(false,hEx())}, non comprise${hEx()>1?'s':''} dans les forfaits de leçons\n`:''}Proposition acceptée : ${S.acceptee||'non renseigné'}${S.acceptee==='Non'&&(r.t||r.p)?`\nProposition retenue : ${r.t||0} h de théorie, ${r.p||0} h de pratique`:''}${S.formateur?'\nFormateur : '+S.formateur:''}`}
+${h!=null?`Total à prévoir : ${totH(r.p||h)} h (1 h d’évaluation de départ, ${r.p||h} h de formation, 1 h pour le passage de l’examen pratique, non comprise dans les forfaits de leçons)\n`:''}Proposition acceptée : ${S.acceptee||'non renseigné'}${S.acceptee==='Non'&&(r.t||r.p)?`\nProposition retenue : ${r.t||0} h de théorie, ${r.p||0} h de pratique`:''}${S.formateur?'\nFormateur : '+S.formateur:''}`}
 function plateformeText(tu){const T=RC.T,c=compute(),f=S.fsb,p=S.prenom,V=(v,t)=>T(tu,t,v);
   const B=k=>f[k]==='B',weak=k=>f[k]==='F'||f[k]==='S';
   const forts=[];
@@ -1210,7 +1209,7 @@ function plateformeText(tu){const T=RC.T,c=compute(),f=S.fsb,p=S.prenom,V=(v,t)=
     ...(pf.length>2?[V('Vos points forts :','Tes points forts :'),...pf.map((t,i,a)=>'- '+t+(i===a.length-1?'.':' ;'))]:pf.length?[`${V('Vos points forts','Tes points forts')} : ${pf.join(' et ')}.`]:[]),
     tv.length?'':null,tv.length?V('Ce que nous allons travailler ensemble :','Ce qu’on va travailler ensemble :'):null,
     ...tv.map((t,i,a)=>'- '+t+(i===a.length-1?'.':' ;')),'',
-    h?`Le volume prévu est de ${h} heures de conduite (fourchette de ${fTxt(h)})${(r.t||S.theorie)?` et ${r.t||S.theorie} heures de théorie`:''}${hEx()?`, auxquelles s’ajoute${hEx()>1?'nt':''} ${hEx()} heure${hEx()>1?'s':''} pour le passage de l’examen pratique${exTxt(tu,hEx())}`:''}. ${code}`:code,
+    h?`Le volume prévu est de ${h} heures de conduite (fourchette de ${fTxt(h)})${(r.t||S.theorie)?` et ${r.t||S.theorie} heures de théorie`:''}. Avec l’heure d’évaluation et l’heure de passage de l’examen pratique, le total à prévoir est de ${totH(h)} heures. ${code}`:code,
     '','À très vite pour la suite !','Fabien','Rousseau Conduite'].filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n')}
 function sharePlateforme(){RC.openShare({title:'Commentaire pour le dossier en ligne',templates:[{id:'plateforme',label:'Commentaire dossier en ligne',build:tu=>plateformeText(tu)}]})}
 function shareBilan(){const T=RC.T;
@@ -1221,9 +1220,9 @@ function shareBilan(){const T=RC.T;
       c.ans?`Résultat : ${c.cat} (${c.res>0?'+':''}${c.res})${c.ans<c.tot?', provisoire':''}.`:null,
       h!=null?`Je ${T(tu,'te','vous')} propose une formation de ${h} h de conduite${S.theorie?` et ${S.theorie} h de théorie`:''}. Sur ${T(tu,'ton','votre')} espace en ligne, cela correspond à la fourchette de ${fTxt(h)}.`:null,
       S.acceptee==='Non'&&(r.t||r.p)?`Nous avons retenu ensemble ${r.p||h} h de conduite${r.t?` et ${r.t} h de théorie`:''}${r.p&&+r.p!==+h?`, soit la fourchette de ${fTxt(r.p)}`:''}.`:null,
-      h!=null&&hEx()?'':null,
-      h!=null&&hEx()?`À ce volume s’ajoute${hEx()>1?'nt':''} ${hEx()} heure${hEx()>1?'s':''} pour le passage de l’examen pratique${exTxt(tu,hEx())}. Le total à prévoir est donc de ${(+(r.p||h)||0)+hEx()} heures. ${hEx()>1?'Ces heures ne sont pas comprises':'Cette heure n’est pas comprise'} dans ${T(tu,'ton','votre')} forfait de leçons.`:null,
-      h!=null&&hEx()?'':null,
+      h!=null?'':null,
+      h!=null?`Le total à prévoir est donc de ${totH(r.p||h)} heures : 1 h d’évaluation de départ, ${r.p||h} h de formation et 1 h pour le passage de l’examen pratique. L’heure d’examen n’est pas comprise dans ${T(tu,'ton','votre')} forfait de leçons.`:null,
+      h!=null?'':null,
       h!=null?`Ce volume est une estimation : il pourra évoluer selon ${T(tu,'ta','votre')} progression.`:null,
       '','À très vite sur la route !','Fabien','Rousseau Conduite'].filter(x=>x!==null).join('\n')}}]})}
 async function copySummary(){const t=summary();
@@ -1279,7 +1278,7 @@ ${fsbTable(FSB.perc,`<tr><td>Regard</td><td colspan="3">${['B','F1','F2','F3'].m
 <div>Théorie : <b>${S.theorie?esc(S.theorie)+' h':'–'}</b><br>Pratique : <b>${h!=null?h+' h':'–'}</b>${h!=null?` (fourchette : <b>${fTxt(h)}</b>)`:''}<br>Formateur : <b>${esc(S.formateur)}</b><br>N° d’autorisation : <b>${esc(S.autorisation)}</b></div>
 <div>Date : <b>${esc(frDate(S.date))}</b><br>Proposition acceptée : ${ck(S.acceptee==='Oui')} Oui &nbsp; ${ck(S.acceptee==='Non')} Non<br>
 Proposition retenue : théorie <b>${r.t?esc(r.t)+' h':'–'}</b>, pratique <b>${r.p!=null&&r.p!==''?esc(r.p)+' h':'–'}</b>${S.acceptee==='Non'&&r.p&&+r.p!==+h?` (fourchette : <b>${fTxt(r.p)}</b>)`:''}</div></div>
-${hEx()&&h!=null?`<div class="exbox"><b>Examen pratique : heures à prévoir en plus de la formation</b><br>${hEx()>=2?'Passage de l’examen pratique : <b>2 heures</b>, accompagnement jusqu’au centre d’examen compris.':'Passage de l’examen pratique : <b>1 heure</b> (ou 2 heures avec accompagnement jusqu’au centre d’examen).'}<br><b>Total à prévoir : ${(+(r.p||h)||0)+hEx()} heures</b>, soit ${r.p||h} h de formation et ${hEx()} h pour l’examen pratique. ${hEx()>1?'Ces heures ne sont pas comprises':'Cette heure n’est pas comprise'} dans les forfaits de leçons.</div>`:''}
+${h!=null?`<div class="exbox"><b>Total d’heures à prévoir : ${totH(r.p||h)} heures</b><br>1 h d’évaluation de départ, ${r.p||h} h de formation et 1 h pour le passage de l’examen pratique. L’heure de passage de l’examen n’est pas comprise dans les forfaits de leçons.</div>`:''}
 <div class="boxes"><div>Cachet<img src="${LOGO}" alt=""></div><div>Signature formateur${sig('formateur')}</div><div>Signature élève${sig('eleve')}</div></div>
 ${minor()||S.sig.parents?`<div class="boxes"><div style="border:0"></div><div style="border:0"></div><div>Signature parents (pour mineurs)${sig('parents')}</div></div>`:''}
 </div></body></html>`}

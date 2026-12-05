@@ -218,6 +218,15 @@ h2.band{margin:0;padding:12px 16px;background:var(--chip);font-size:1rem;display
 .linkbtn{background:none;border:0;color:var(--tealtext);font-weight:700;cursor:pointer;padding:6px 0;font-size:.9rem}
 input[type=search]{width:100%;max-width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:1rem;color:var(--ink)}
 
+.ltabs{display:inline-flex;margin:0 0 12px}
+.atag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-family:inherit;font-size:.74rem;font-weight:700;vertical-align:2px;background:var(--chip);color:var(--muted)}
+.atag.permis{background:rgba(62,154,98,.15);color:var(--B)}
+.archbox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-radius:14px;padding:12px 16px;margin:0 0 14px;background:var(--chip)}
+.archbox.permis{background:rgba(62,154,98,.15)}
+.archbox b{display:block}.archbox span{color:var(--muted);font-size:.9rem}
+.archsec{text-align:center;margin-top:22px}
+.archch{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.archch>span{width:100%;color:var(--muted);font-size:.92rem;margin-bottom:2px}
 .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
 .lhead h1{font-family:var(--display);font-weight:800;font-size:1.4rem;margin:0}.lhead h1 span{font-size:.95rem;color:var(--muted);margin-left:4px}
 .btn.small{min-height:42px;padding:9px 14px;font-size:.9rem;background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
@@ -436,8 +445,9 @@ window.RC=(function(){
     return `<div class="pick"><label class="f">Élève déjà suivi ?<input type="search" data-eleve-search placeholder="Rechercher par nom ou prénom" autocomplete="off"></label>
       <div class="pick-res" data-eleve-results></div><p class="pick-hint">Nouvel élève ? Remplissez la fiche, son dossier sera créé à l’enregistrement.</p></div>`}
   function results(q){const n=norm(q);let l=eleves();
-    l=n?l.filter(e=>norm(full(e)+' '+full({prenom:e.nom,nom:e.prenom})).includes(n)):l.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-    return l.slice(0,6).map(e=>`<button type="button" data-eleve-pick="${esc(e.id)}"><b>${esc(full(e))}</b>${e.tel?`<small>${esc(e.tel)}</small>`:''}</button>`).join('')||'<p class="pick-hint">Aucun élève trouvé.</p>'}
+    const isA=e=>!!(e.archive&&e.archive.motif);
+    l=n?l.filter(e=>norm(full(e)+' '+full({prenom:e.nom,nom:e.prenom})).includes(n)).sort((a,b)=>isA(a)-isA(b)):l.filter(e=>!isA(e)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    return l.slice(0,6).map(e=>{const sm=[isA(e)?'Archivé':'',e.tel||''].filter(Boolean).map(esc).join(' · ');return `<button type="button" data-eleve-pick="${esc(e.id)}"><b>${esc(full(e))}</b>${sm?`<small>${sm}</small>`:''}</button>`}).join('')||'<p class="pick-hint">Aucun élève trouvé.</p>'}
   const showRes=inp=>{const box=inp.closest('.pick').querySelector('[data-eleve-results]');box.innerHTML=results(inp.value)};
   document.addEventListener('input',e=>{if(e.target.matches('[data-eleve-search]'))showRes(e.target)});
   document.addEventListener('focusin',e=>{if(e.target.matches('[data-eleve-search]'))showRes(e.target)});
@@ -571,7 +581,7 @@ window.RC=(function(){
   const pages=(b,n,pad)=>Array.from({length:n},(_,i)=>`${b}-${pad?String(i+1).padStart(2,'0'):i+1}.jpg`);
   const DOCS=[{url:'presentation-rousseau-conduite-v3.pdf',title:'Présentation et inscription',sub:'3 pages : qui je suis, les 5 étapes pour s’inscrire, les infos pratiques',jpg:pages('presentation-v3-page',3),
      text:'Bonjour,\n\nComme convenu au téléphone, voici ma présentation et les étapes pour vous inscrire. Vous y trouverez aussi les points de rendez-vous et les liens utiles.\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
-    {url:'volume-de-formation.pdf',title:'Volume de formation',sub:'1 page, les heures proposées selon le résultat',jpg:pages('volume-de-formation-page',1),
+    {url:'volume-de-formation-v2.pdf',title:'Volume de formation',sub:'1 page, les heures proposées selon le résultat',jpg:pages('volume-de-formation-v2-page',1),
      text:'Bonjour,\n\nVoici le tableau qui explique comment le résultat de votre évaluation de départ détermine le nombre d’heures de conduite que je vous propose.\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
     {url:'les-100-questions-v2.pdf',title:'Les 100 questions de vérification',sub:'11 pages, toutes les séries avec leurs réponses',jpg:pages('questions-v2-page',11,true)},
     {url:'vos-donnees-personnelles.pdf',title:'Vos données personnelles',sub:'1 page, à faire signer lors de l’évaluation de départ',jpg:pages('donnees-page',1),sign:true},
@@ -913,26 +923,32 @@ const lvlOf=(v,max)=>v==='E'?'E':v==null?'na':String(Math.min(3,Math.round(v/max
 const age=iso=>{if(!iso)return null;const b=new Date(iso),d=new Date();let a=d.getFullYear()-b.getFullYear();const m=d.getMonth()-b.getMonth();if(m<0||(m===0&&d.getDate()<b.getDate()))a--;return a};
 
 /* ---------- liste ---------- */
-let query='';
+let query='',tab='suivis';
+const arch=e=>e&&e.archive&&e.archive.motif?e.archive:null;
+const ARCH={permis:'Permis obtenu',nouvelles:'Sans nouvelles'};
+const atag=e=>{const a=arch(e);return a?`<span class="atag ${esc(a.motif)}">${ARCH[a.motif]||'Archivé'}${a.date?`, le ${shortDate(a.date)}`:''}</span>`:''};
+const isoToday=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 function renderList(){
   const all=RC.eleves().map(dossier).sort((a,b)=>b.last-a.last);
-  const n=RC.norm(query),l=n?all.filter(d=>RC.norm(RC.full(d.e)+' '+(d.e.nom||'')).includes(n)):all;
+  const act=all.filter(d=>!arch(d.e)),arc=all.filter(d=>arch(d.e)).sort((a,b)=>(arch(b.e).at||0)-(arch(a.e).at||0));if(!arc.length)tab='suivis';
+  const n=RC.norm(query),l=n?all.filter(d=>RC.norm(RC.full(d.e)+' '+(d.e.nom||'')).includes(n)).sort((a,b)=>!!arch(a.e)-!!arch(b.e)):tab==='archives'?arc:act;
   $('#view').innerHTML=`
-  <div class="lhead"><h1>Élèves <span>${all.length||''}</span></h1><button type="button" class="btn small" id="addBtn">Ajouter un élève</button></div>
+  <div class="lhead"><h1>Élèves <span>${act.length||''}</span></h1><button type="button" class="btn small" id="addBtn">Ajouter un élève</button></div>
   <form class="block addf" id="addForm" hidden><div class="grid">
     <label class="f">Nom<input type="text" name="nom" autocomplete="off"></label><label class="f">Prénom<input type="text" name="prenom" autocomplete="off"></label>
     <label class="f">Téléphone<input type="tel" name="tel"></label><label class="f">Date de naissance<input type="date" name="naissance"></label></div>
     <div class="actions" style="margin-top:12px"><button type="submit" class="btn primary">Créer le dossier</button></div></form>
+  ${arc.length?`<div class="tabs ltabs" role="tablist"><button type="button" role="tab" data-ltab="suivis" aria-selected="${tab==='suivis'}">Suivis (${act.length})</button><button type="button" role="tab" data-ltab="archives" aria-selected="${tab==='archives'}">Archivés (${arc.length})</button></div>`:''}
   ${all.length?`<input type="search" id="q" placeholder="Rechercher un élève" value="${esc(query)}" autocomplete="off" style="margin-bottom:12px">`:''}
   ${!all.length?`<div class="empty"><b>Aucun élève pour l’instant</b><p>Les dossiers se créent tout seuls quand vous enregistrez une évaluation de départ, un bilan de compétences ou un examen blanc. Vous pouvez aussi ajouter un élève à la main.</p></div>`:
-    !l.length?`<p class="empty">Aucun élève ne correspond à « ${esc(query)} ».</p>`:
+    !l.length?(n?`<p class="empty">Aucun élève ne correspond à « ${esc(query)} ».</p>`:`<p class="empty">Aucun élève suivi pour l’instant. Les dossiers archivés sont dans l’onglet « Archivés ».</p>`):
     l.map(d=>{const lx=d.ex[d.ex.length-1],le=d.ev[d.ev.length-1],lb=d.bi[d.bi.length-1];
       const parts=[le?`évaluation le ${shortDate(le.date)}`:null,lb?`bilan le ${shortDate(lb.date)}`:null,d.ex.length?`${d.ex.length} examen${d.ex.length>1?'s':''} blanc${d.ex.length>1?'s':''}`:null,(c=>c?`carnet de route ${nkm(crStats(c).km)} km`:null)(RC.carnet(d.e.id))].filter(Boolean);
       const right=lx&&lx.result?`<div class="sc"><b>${fmt(lx.result.total)}<small>/31</small></b><span class="st ${lx.result.status}">${LABEL[lx.result.status]||''}</span></div>`:
         pratManu(d.e)?`<div class="sc"><b>${String(+pratManu(d.e).h).replace('.',',')}<small> h</small></b><span>pratique prévue</span></div>`:
         le&&evPrat(le)!=null?`<div class="sc"><b>${evPrat(le)}<small> h</small></b><span>pratique prévue</span></div>`:
         lb&&lb.result?`<div class="sc"><b>${lb.result.ac}<small>/${lb.result.total}</small></b><span>objectifs acquis</span></div>`:'';
-      return `<a class="card el" href="#e=${esc(d.e.id)}"><div class="open"><div class="who">${esc(RC.full(d.e))}</div><div class="sub">${parts.length?parts.join(', ').replace(/^./,c=>c.toUpperCase()):'Aucune fiche pour l’instant'}</div></div>${right}</a>`}).join('')}`;
+      return `<a class="card el" href="#e=${esc(d.e.id)}"><div class="open"><div class="who">${esc(RC.full(d.e))}${atag(d.e)}</div><div class="sub">${parts.length?parts.join(', ').replace(/^./,c=>c.toUpperCase()):'Aucune fiche pour l’instant'}</div></div>${right}</a>`}).join('')}`;
 }
 
 /* ---------- dossier ---------- */
@@ -943,10 +959,11 @@ function renderDossier(id){
   const lastX=[...d.ex].reverse().find(x=>x.heures!==''&&x.heures!=null);
   const lastH=lastX?lastX.heures:(lb&&lb.heuresFaites!==''&&lb.heuresFaites!=null?lb.heuresFaites:null);
   const pm=pratManu(e),prevAuto=le&&evPrat(le)!=null?evPrat(le):lb&&lb.result&&lb.result.heuresPlus!=null?lb.result.totalH:null;
-  const prev=pm?+pm.h:prevAuto,pEx=pm?+pm.exam||0:prevAuto!=null&&le&&+le.hExam||0;
+  const prev=pm?+pm.h:prevAuto,pEx=pm?Math.min(1,+pm.exam||0):0,fromEv=!pm&&le&&evPrat(le)!=null;
   const ok=d.ex.filter(x=>x.result&&x.result.status==='favorable').length;
   $('#view').innerHTML=`
   <a href="#" class="back">‹ Tous les élèves</a>
+  ${arch(e)?`<div class="archbox ${esc(arch(e).motif)}"><div><b>${ARCH[arch(e).motif]||'Archivé'}</b><span>Dossier archivé${arch(e).date?` le ${frDate(arch(e).date)}`:''}</span></div><button type="button" class="btn small" id="unarchBtn">Réactiver le suivi</button></div>`:''}
   <section class="block ident">
     ${editing?`<form id="editForm"><div class="grid">
       <label class="f">Nom<input type="text" name="nom" value="${esc(e.nom)}"></label><label class="f">Prénom<input type="text" name="prenom" value="${esc(e.prenom)}"></label>
@@ -962,7 +979,7 @@ function renderDossier(id){
     <button type="button" class="btn sec" id="msgBtn">Envoyer un message</button><button type="button" class="btn sec" id="memoBtn">Partager un document</button></div>
 
   <div class="tiles">
-    <button type="button" class="tile tbtn" id="pBtn"><span>Pratique prévue</span><b>${prev!=null?String(prev).replace('.',',')+' h':'–'}</b>${prev!=null&&+prev>=25?`<small class="tx">Fourchette ${Math.max(25,Math.floor(+prev/5)*5)} à ${Math.max(25,Math.floor(+prev/5)*5)+4} h</small>`:''}${prev!=null&&pEx?`<small class="tx">+ ${pEx} h pour l’examen pratique${pEx>=2?', accompagnement compris':''}</small>`:''}<small>${pm?'Saisie à la main · modifier':prev!=null?'Modifier':'Saisir à la main'}</small></button>
+    <button type="button" class="tile tbtn" id="pBtn"><span>Pratique prévue</span><b>${prev!=null?String(prev).replace('.',',')+' h':'–'}</b>${prev!=null&&+prev>=20?`<small class="tx">Fourchette ${Math.max(20,Math.floor(+prev/5)*5)} à ${Math.max(20,Math.floor(+prev/5)*5)+4} h</small>`:''}${prev!=null&&fromEv?`<small class="tx">Total ${2+(+prev)} h avec l’évaluation et l’examen</small>`:prev!=null&&pEx?`<small class="tx">+ ${pEx} h pour l’examen pratique</small>`:''}<small>${pm?'Saisie à la main · modifier':prev!=null?'Modifier':'Saisir à la main'}</small></button>
     ${(()=>{const H=RC.heures(e.id),ag=H.lecons.length>0||H.adj!==0;
       return `<button type="button" class="tile tbtn" id="hBtn"><span>Heures effectuées</span><b>${ag?fmtH(H.total):lastH!=null?esc(String(lastH).replace('.',','))+' h':'–'}</b><small>${ag?`${H.n} leçon${H.n>1?'s':''} · détail`:'Voir le détail'}</small></button>`})()}
     <div class="tile"><span>Examens blancs réussis</span><b>${d.ex.length?`${ok} sur ${d.ex.length}`:'–'}</b></div>
@@ -988,6 +1005,7 @@ function renderDossier(id){
     `<p class="empty2">Pas encore d’examen blanc.</p>`}
   </section>
   ${carnetSection(e)}
+  ${arch(e)?'':`<div class="archsec"><button type="button" class="btn sec" id="archBtn">Archiver l’élève</button><div class="archch" id="archCh" hidden><span>Pourquoi archiver ce dossier ?</span><button type="button" class="btn primary" data-arch="permis">Permis obtenu</button><button type="button" class="btn sec" data-arch="nouvelles">Sans nouvelles</button><button type="button" class="btn quiet" id="archCancel">Annuler</button></div></div>`}
   <button type="button" class="danger" id="delBtn">Supprimer le dossier ${esc(deN(RC.full(e)))}</button>`;
   if(d.ex.length)drawChart(d.ex);
 }
@@ -1048,13 +1066,13 @@ function signSection(e){const r=RC.signe(e.id);
 const fmtH=h=>{const m=Math.max(0,Math.round(h*60)),H=Math.floor(m/60),r=m%60;return `${H} h${r?' '+String(r).padStart(2,'0'):''}`};
 function pratModal(id){const e=RC.eleve(id);if(!e)return;const d=dossier(e),le=d.ev[d.ev.length-1],lb=d.bi[d.bi.length-1];
   const auto=le&&evPrat(le)!=null?+evPrat(le):lb&&lb.result&&lb.result.heuresPlus!=null?+lb.result.totalH:null,pm=pratManu(e);
-  let h=pm?+pm.h:auto!=null?Math.max(25,auto):25,ex=pm?+pm.exam||0:auto!=null&&le&&le.hExam!=null?+le.hExam:1,par=pm&&pm.par||'';
+  let h=pm?+pm.h:auto!=null?Math.max(20,auto):25,ex=pm?Math.min(1,+pm.exam||0):1,par=pm&&pm.par||'';
   const box=document.createElement('div');box.className='shm';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
-  const paint=()=>{const lo=Math.max(25,Math.floor(h/5)*5);
+  const paint=()=>{const lo=Math.max(20,Math.floor(h/5)*5);
     box.innerHTML=`<div class="shm-in"><div class="shm-h"><b>Pratique prévue</b><button type="button" class="shm-x" data-x aria-label="Fermer">✕</button></div>
       <p class="shm-note" style="margin:0">Pour ${esc(RC.full(e))}. À utiliser quand l’évaluation de départ a été faite par un autre enseignant.</p>
-      <div class="hm-adj"><span>Heures de pratique<small>Fourchette ${lo} à ${lo+4} h</small></span><div class="hm-st"><button type="button" class="btn" data-ph="-1" aria-label="Retirer une heure"${h<=25?' disabled':''}>−</button><b>${h} h</b><button type="button" class="btn" data-ph="1" aria-label="Ajouter une heure">+</button></div></div>
-      <div><div class="lab">Heures pour l’examen pratique, en plus</div><div class="seg">${[[0,'Aucune'],[1,'1 heure'],[2,'2 heures, avec accompagnement']].map(o=>`<button type="button" data-pe="${o[0]}" aria-pressed="${ex===o[0]}">${o[1]}</button>`).join('')}</div></div>
+      <div class="hm-adj"><span>Heures de pratique<small>Fourchette ${lo} à ${lo+4} h</small></span><div class="hm-st"><button type="button" class="btn" data-ph="-1" aria-label="Retirer une heure"${h<=20?' disabled':''}>−</button><b>${h} h</b><button type="button" class="btn" data-ph="1" aria-label="Ajouter une heure">+</button></div></div>
+      <div><div class="lab">Heures pour l’examen pratique, en plus</div><div class="seg">${[[0,'Aucune'],[1,'1 heure']].map(o=>`<button type="button" data-pe="${o[0]}" aria-pressed="${ex===o[0]}">${o[1]}</button>`).join('')}</div></div>
       <label class="f">Évaluation réalisée par (facultatif)<input type="text" data-par value="${esc(par)}" placeholder="Nom de l’enseignant ou de l’auto-école" autocomplete="off"></label>
       <div class="hm-tot"><b>${h+ex} h</b><span>au total${ex?`, dont ${ex} h pour l’examen`:''}</span></div>
       <div class="actions"><button type="button" class="btn primary" data-ok>Enregistrer</button>${pm?`<button type="button" class="btn quiet" data-clear>${auto!=null?'Revenir à la valeur de l’évaluation':'Effacer'}</button>`:''}</div></div>`};
@@ -1062,7 +1080,7 @@ function pratModal(id){const e=RC.eleve(id);if(!e)return;const d=dossier(e),le=d
   const close=()=>{box.remove();document.documentElement.style.overflow='';renderDossier(id)};
   box.addEventListener('input',ev=>{if(ev.target.matches('[data-par]'))par=ev.target.value});
   box.addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target===box||(b&&b.dataset.x!=null)){close();return}if(!b)return;
-    if(b.dataset.ph){h=Math.max(25,Math.min(99,h+(+b.dataset.ph)));paint();return}
+    if(b.dataset.ph){h=Math.max(20,Math.min(99,h+(+b.dataset.ph)));paint();return}
     if(b.dataset.pe!=null){ex=+b.dataset.pe;paint();return}
     if(b.dataset.clear!=null){RC.updateEleve(id,{pratManu:null});close();toast(auto!=null?'Valeur de l’évaluation rétablie':'Pratique prévue effacée');return}
     if(b.dataset.ok!=null){RC.updateEleve(id,{pratManu:{h,exam:ex,par:par.trim(),at:Date.now()}});close();toast('Pratique prévue enregistrée')}})}
@@ -1152,6 +1170,11 @@ addEventListener('hashchange',()=>{if(location.hash.startsWith('#carnet=')){carn
 
 $('#view').addEventListener('click',e=>{
   const t=e.target;
+  {const lt=t.closest('[data-ltab]');if(lt){tab=lt.dataset.ltab;renderList();return}}
+  if(t.closest('#archBtn')){$('#archBtn').hidden=true;$('#archCh').hidden=false;return}
+  if(t.closest('#archCancel')){$('#archCh').hidden=true;$('#archBtn').hidden=false;return}
+  {const a=t.closest('[data-arch]');if(a){const id=cur(),m=a.dataset.arch;RC.updateEleve(id,{archive:{motif:m,date:isoToday(),at:Date.now()}});tab='suivis';location.hash='';toast('Dossier archivé : '+ARCH[m].toLowerCase());return}}
+  if(t.closest('#unarchBtn')){const id=cur();RC.updateEleve(id,{archive:null});renderDossier(id);toast('Suivi réactivé');return}
   if(t.closest('#addBtn')){const f=$('#addForm');f.hidden=!f.hidden;if(!f.hidden)f.querySelector('[name=nom]').focus();return}
   if(t.closest('#memoBtn')){const box=document.createElement('div');box.className='shm';box.innerHTML=`<div class="shm-in"><div class="shm-h"><b>Partager un document</b><button type="button" class="shm-x" aria-label="Fermer">✕</button></div>${RC.DOCS.map((d,i)=>{const sg=d.sign&&RC.signe(cur());return `<button type="button" class="btn docpick" data-i="${i}"><b>${esc(d.title)}</b><small>${esc(d.sign?(sg?`Signé le ${frDate(sg.date)} : voir et envoyer`:'Déjà rempli à son nom, il reste à le faire signer'):d.sub)}</small></button>`}).join('')}</div>`;
     document.body.appendChild(box);box.addEventListener('click',ev=>{const b=ev.target.closest('.docpick');if(b){const d=RC.DOCS[+b.dataset.i],id=cur(),done=()=>renderDossier(id);box.remove();

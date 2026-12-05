@@ -419,7 +419,7 @@ a.card{text-decoration:none;color:inherit}
   <div class="sv-a"><button type="button" class="btn go" data-bk-now><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l6 10-4 7H6l-4-7z"/><path d="M8 3l6 10h8M2 13h12l-4 7"/></svg>Sauvegarder dans Drive</button><button type="button" class="btn quiet more" id="svMore" aria-label="Autres options de sauvegarde">⋯</button></div>
   <input type="file" accept=".json,.txt,application/json,text/plain" id="restoreFile" hidden></section>
 </div></div>
-<p style="text-align:center;color:var(--muted);font-size:.75rem;margin:16px 0 0">Version 79</p>
+<p style="text-align:center;color:var(--muted);font-size:.75rem;margin:16px 0 0">Version 80</p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -508,8 +508,9 @@ window.RC=(function(){
     return `<div class="pick"><label class="f">Élève déjà suivi ?<input type="search" data-eleve-search placeholder="Rechercher par nom ou prénom" autocomplete="off"></label>
       <div class="pick-res" data-eleve-results></div><p class="pick-hint">Nouvel élève ? Remplissez la fiche, son dossier sera créé à l’enregistrement.</p></div>`}
   function results(q){const n=norm(q);let l=eleves();
-    l=n?l.filter(e=>norm(full(e)+' '+full({prenom:e.nom,nom:e.prenom})).includes(n)):l.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-    return l.slice(0,6).map(e=>`<button type="button" data-eleve-pick="${esc(e.id)}"><b>${esc(full(e))}</b>${e.tel?`<small>${esc(e.tel)}</small>`:''}</button>`).join('')||'<p class="pick-hint">Aucun élève trouvé.</p>'}
+    const isA=e=>!!(e.archive&&e.archive.motif);
+    l=n?l.filter(e=>norm(full(e)+' '+full({prenom:e.nom,nom:e.prenom})).includes(n)).sort((a,b)=>isA(a)-isA(b)):l.filter(e=>!isA(e)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    return l.slice(0,6).map(e=>{const sm=[isA(e)?'Archivé':'',e.tel||''].filter(Boolean).map(esc).join(' · ');return `<button type="button" data-eleve-pick="${esc(e.id)}"><b>${esc(full(e))}</b>${sm?`<small>${sm}</small>`:''}</button>`}).join('')||'<p class="pick-hint">Aucun élève trouvé.</p>'}
   const showRes=inp=>{const box=inp.closest('.pick').querySelector('[data-eleve-results]');box.innerHTML=results(inp.value)};
   document.addEventListener('input',e=>{if(e.target.matches('[data-eleve-search]'))showRes(e.target)});
   document.addEventListener('focusin',e=>{if(e.target.matches('[data-eleve-search]'))showRes(e.target)});
@@ -643,7 +644,7 @@ window.RC=(function(){
   const pages=(b,n,pad)=>Array.from({length:n},(_,i)=>`${b}-${pad?String(i+1).padStart(2,'0'):i+1}.jpg`);
   const DOCS=[{url:'presentation-rousseau-conduite-v3.pdf',title:'Présentation et inscription',sub:'3 pages : qui je suis, les 5 étapes pour s’inscrire, les infos pratiques',jpg:pages('presentation-v3-page',3),
      text:'Bonjour,\n\nComme convenu au téléphone, voici ma présentation et les étapes pour vous inscrire. Vous y trouverez aussi les points de rendez-vous et les liens utiles.\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
-    {url:'volume-de-formation.pdf',title:'Volume de formation',sub:'1 page, les heures proposées selon le résultat',jpg:pages('volume-de-formation-page',1),
+    {url:'volume-de-formation-v2.pdf',title:'Volume de formation',sub:'1 page, les heures proposées selon le résultat',jpg:pages('volume-de-formation-v2-page',1),
      text:'Bonjour,\n\nVoici le tableau qui explique comment le résultat de votre évaluation de départ détermine le nombre d’heures de conduite que je vous propose.\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
     {url:'les-100-questions-v2.pdf',title:'Les 100 questions de vérification',sub:'11 pages, toutes les séries avec leurs réponses',jpg:pages('questions-v2-page',11,true)},
     {url:'vos-donnees-personnelles.pdf',title:'Vos données personnelles',sub:'1 page, à faire signer lors de l’évaluation de départ',jpg:pages('donnees-page',1),sign:true},
@@ -977,7 +978,7 @@ function render(){
   $('#nEx').textContent=ex.length?plural(ex.length,'examen blanc enregistré','examens blancs enregistrés'):'';
   $('#nBi').textContent=bi.length?plural(bi.length,'bilan enregistré','bilans enregistrés'):'';
   
-  $('#nEl').textContent=el.length?plural(el.length,'élève suivi','élèves suivis'):'';
+  {const ea=el.filter(e=>!(e.archive&&e.archive.motif)).length;$('#nEl').textContent=ea?plural(ea,'élève suivi','élèves suivis'):''}
 
   /* fiche commencée mais pas enregistrée */
   const drafts=[['rc-eval:draft',ev,'evaluation.html','l’évaluation de départ'],['rc-bilan:draft',bi,'bilan.html','le bilan de compétences'],['rc-exam:draft',ex,'examen.html','l’examen blanc']].map(([k,hist,href,lab])=>{
