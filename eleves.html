@@ -351,6 +351,16 @@ a.card{text-decoration:none;color:inherit}
 <div id="view"></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
+/* nouveau barème des heures (v79) : met à jour une seule fois les évaluations enregistrées avant */
+(function(){try{const K='rc-eval:history',h=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(h))return;
+const hp=r=>r>10?20:r>=6?25:r>=-5?30:r>=-10?35:r>=-15?40:45,fo=x=>{x=+x;if(!x||isNaN(x))return null;const lo=Math.max(20,Math.floor(x/5)*5);return[lo,lo+4]};
+let n=0;h.forEach(e=>{if(!e||typeof e!=='object'||e.bareme===2)return;const r=e.result,s=r&&r.res!=null&&r.res!==''?+r.res:NaN;
+ if(r&&!isNaN(s)){const old=s<-12?27:25,man=e.pratique!=null&&e.pratique!==''&&+e.pratique!==old;
+  if(!man){const p=hp(s);e.pratique=null;r.pratique=p;const ret=e.acceptee==='Non'&&r.retPrat!=null&&r.retPrat!==''?r.retPrat:null;if(!ret)r.retPrat=p;r.fourchette=fo(ret||p)}}
+ e.bareme=2;n++});
+if(n)localStorage.setItem(K,JSON.stringify(h))}catch(e){}})();
+</script>
+<script>
 const deN=n=>{n=String(n||'').trim();return /^[aeiouyàâäéèêëîïôöùûüAEIOUYÀÂÄÉÈÊËÎÏÔÖÙÛÜ]/.test(n)?'d’'+n:'de '+n};
 
 /* Rousseau Conduite : données communes (élèves, sauvegarde) */

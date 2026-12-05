@@ -267,6 +267,16 @@ details.more .grid{align-items:end}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
+/* nouveau barème des heures (v79) : met à jour une seule fois les évaluations enregistrées avant */
+(function(){try{const K='rc-eval:history',h=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(h))return;
+const hp=r=>r>10?20:r>=6?25:r>=-5?30:r>=-10?35:r>=-15?40:45,fo=x=>{x=+x;if(!x||isNaN(x))return null;const lo=Math.max(20,Math.floor(x/5)*5);return[lo,lo+4]};
+let n=0;h.forEach(e=>{if(!e||typeof e!=='object'||e.bareme===2)return;const r=e.result,s=r&&r.res!=null&&r.res!==''?+r.res:NaN;
+ if(r&&!isNaN(s)){const old=s<-12?27:25,man=e.pratique!=null&&e.pratique!==''&&+e.pratique!==old;
+  if(!man){const p=hp(s);e.pratique=null;r.pratique=p;const ret=e.acceptee==='Non'&&r.retPrat!=null&&r.retPrat!==''?r.retPrat:null;if(!ret)r.retPrat=p;r.fourchette=fo(ret||p)}}
+ e.bareme=2;n++});
+if(n)localStorage.setItem(K,JSON.stringify(h))}catch(e){}})();
+</script>
+<script>
 /* Rousseau Conduite : données communes (élèves, sauvegarde) */
 window.RC=(function(){
   const K={ev:'rc-eval:history',ex:'rc-exam:history',bi:'rc-bilan:history',ve:'rc:vehicule',de:'rc:dessins',ca:'rc:carnets',sg:'rc:signes',hr:'rc:heures',bu:'rc:budget',dl:'rc:supprimes',el:'rc:eleves',last:'rc:lastBackup',snooze:'rc:backupSnooze'};
@@ -799,7 +809,10 @@ const PERMIS=['AM','A1','B1','A2','A'],CONDUITE=['Jamais','Moins de 5 h','Plus d
       comp:{n:6,t:'Compréhension et mémoire',items:[['compr','Compréhension'],['mem','Mémoire']]},
       perc:{n:7,t:'Perception',items:[['traj','Trajectoire'],['obs','Observation'],['orient','Orientation']]},
       emo:{n:8,t:'Émotivité',items:[['gen','En général'],['crisp','Crispation']]}};
-const MIN_PRAT=25;
+const MIN_PRAT=20;
+/* branches d’heures de pratique selon le résultat (on propose le bas de la fourchette) */
+const openEv=ev=>{const s=normalize(JSON.parse(JSON.stringify(ev)));s.v=2;return s};
+const hPrat=r=>r>10?20:r>=6?25:r>=-5?30:r>=-10?35:r>=-15?40:45;
 const HELP={
  inst:[['B','Règle seul et dans l’ordre siège, dossier, rétroviseurs, puis met la ceinture'],['S','Fait les réglages dans le désordre ou en oublie un ou deux'],['F','Ne fait aucun réglage']],
  dem:[['B','Dose bien l’accélération et maîtrise l’embrayage'],['S','Peine à maintenir l’accélération ou à doser l’embrayage, arrêt peu souple ou un calage'],['F','Accélère trop, ne maîtrise pas l’embrayage, s’arrête brutalement ou cale plusieurs fois']],
@@ -834,14 +847,14 @@ const setP=(o,p,v)=>{const ks=p.split('.');let a=o;ks.slice(0,-1).forEach(k=>{a[
 
 function pro(){let p={};try{p=JSON.parse(lsGet(LS_PRO))||{}}catch(e){}return{formateur:p.formateur||'Fabien',autorisation:p.autorisation||'A1800300020'}}
 /* heures pour le passage de l’examen pratique : non comprises dans les forfaits de leçons, ajoutées en plus du volume calculé */
-/* fourchette d’heures par tranches de 5 h : 25-29, 30-34, 35-39… */
-const fourch=h=>{h=+h;if(!h||isNaN(h))return null;const lo=Math.max(25,Math.floor(h/5)*5);return[lo,lo+4]};
+/* fourchette d’heures par tranches de 5 h : 20-24, 25-29, 30-34, 35-39… */
+const fourch=h=>{h=+h;if(!h||isNaN(h))return null;const lo=Math.max(20,Math.floor(h/5)*5);return[lo,lo+4]};
 const fTxt=h=>{const f=fourch(h);return f?`${f[0]} à ${f[1]} h`:''};
 const defExam=()=>1;
 /* 1 h pour l’examen ; 2 h si l’élève souhaite que Fabien l’amène au centre d’examen */
 const exTxt=(tu,x)=>x>=2?' (accompagnement jusqu’au centre d’examen compris)':' (ou 2 heures avec accompagnement jusqu’au centre d’examen)';
 const hEx=()=>+S.hExam||0;
-function blank(){const p=pro();return{v:2,id:newId(),createdAt:Date.now(),updatedAt:Date.now(),date:todayISO(),
+function blank(){const p=pro();return{v:2,bareme:2,id:newId(),createdAt:Date.now(),updatedAt:Date.now(),date:todayISO(),
   nom:'',prenom:'',naissance:'',adresse:'',cp:'',ville:'',tel:'',niveau:'',profession:'',nationalite:'',oeilD:'',oeilG:'',correction:null,incompat:'',visite:null,
   boite:'manuelle',permis:null,permisDate:'',conduite:null,avecQui:null,ou:null,sinon:[],
   veh:{},att1:null,att2:null,fsb:{},regard:null,
@@ -870,7 +883,7 @@ function compute(){
   const res=pos-neg;
   const cat=res>12?'bon':res>=-12?'satisfaisant':'faible';
   const theo=cat==='faible'?13:cat==='satisfaisant'?10:null;
-  return{pos,neg,res,ans,tot,parts,est:ans?Math.max(MIN_PRAT,cat==='faible'?27:20):null,min:MIN_PRAT,cat,theo};
+  return{pos,neg,res,ans,tot,parts,est:ans?hPrat(res):null,min:MIN_PRAT,cat,theo};
 }
 const pratique=c=>{const v=S.pratique??c.est;return v==null?null:Math.max(MIN_PRAT,v)};
 function age(){if(!S.naissance)return null;const b=new Date(S.naissance),d=S.date?new Date(S.date):new Date();let a=d.getFullYear()-b.getFullYear();
@@ -972,7 +985,7 @@ function renderForm(){
       <li>Trajectoire : F −4, S 0, B +3 ; observation et orientation : F −1, S 0, B +1 ; regard : B +2, F1 −1, F2 −2, F3 −3</li>
       <li>Émotivité (en général et crispation) : F −1, S 0, B +1</li>
       <li>Résultat faible sous −12, satisfaisant de −12 à +12, bon au-dessus de +12</li>
-      <li>Pratique : volume de base si le résultat est de −12 ou plus, volume majoré en dessous</li>
+      <li>Pratique : +11 et plus 20 à 24 h ; +6 à +10 25 à 29 h ; −5 à +5 30 à 34 h ; −6 à −10 35 à 39 h ; −11 à −15 40 à 44 h ; −16 et moins 45 à 49 h (le bas de la fourchette est proposé)</li>
       <li>Théorie conseillée : environ 10 h (satisfaisant) ou 13 h (faible), selon l’élève si le résultat est bon</li></ul></details>
   </section>
 
@@ -1136,7 +1149,7 @@ function renderHist(){
 }
 $('#viewHist').addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
-  if(o){const ev=history.find(x=>x.id===o.dataset.open);if(!ev)return;S=normalize(JSON.parse(JSON.stringify(ev)));S.v=2;
+  if(o){const ev=history.find(x=>x.id===o.dataset.open);if(!ev)return;S=openEv(ev);
     lsSet(LS_DRAFT,JSON.stringify(S));show('form');renderForm();window.scrollTo(0,0)}
   if(d){const ev=history.find(x=>x.id===d.dataset.del);if(!confirm(`Supprimer l’évaluation ${deN([ev?.prenom,ev?.nom].filter(Boolean).join(' ')||'cet élève')} ?`))return;
     try{await unpersist(d.dataset.del);toast('Évaluation supprimée')}catch(err){toast('Suppression impossible, réessayez')}}
@@ -1334,7 +1347,7 @@ RC.setPicker(e=>{fillFrom(e);touch();renderForm();toast('Fiche remplie pour '+RC
 /* ---------- ouverture depuis un dossier élève ---------- */
 (function(){const qp=new URLSearchParams(location.search);if(!qp.toString())return;
   const o=qp.get('open'),el=qp.get('eleve');
-  if(o){const ev=history.find(x=>x.id===o);if(ev){S=normalize(JSON.parse(JSON.stringify(ev)));S.v=2;lsSet(LS_DRAFT,JSON.stringify(S));renderForm()}}
+  if(o){const ev=history.find(x=>x.id===o);if(ev){S=openEv(ev);lsSet(LS_DRAFT,JSON.stringify(S));renderForm()}}
   else if(el){const e=RC.eleve(el);if(e){
     const dirty=(S.nom||S.prenom)&&!isSaved()&&S.eleveId!==e.id;
     if(!dirty||confirm('La fiche en cours n’est pas enregistrée. La remplacer par une nouvelle fiche pour '+RC.full(e)+' ?')){S=blank();fillFrom(e);lsSet(LS_DRAFT,JSON.stringify(S));renderForm()}}}
