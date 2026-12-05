@@ -1,6 +1,6 @@
-const CACHE = 'rc-eval-v80';
+const CACHE = 'rc-eval-v81';
 const FONTS = 'rc-fonts-v1';
-const SHELL = ['./', './index.html', './evaluation.html', './bilan.html', './examen.html', './eleves.html', './vehicule.html', './questions.html', './questions.js', './les-100-questions-v2.pdf', './manifest.webmanifest', './vos-donnees-personnelles.pdf', './icon-192.png', './icon-512.png', './icon-maskable-v2.png', './questions-v2-page-01.jpg', './questions-v2-page-02.jpg', './questions-v2-page-03.jpg', './questions-v2-page-04.jpg', './questions-v2-page-05.jpg', './questions-v2-page-06.jpg', './questions-v2-page-07.jpg', './questions-v2-page-08.jpg', './questions-v2-page-09.jpg', './questions-v2-page-10.jpg', './questions-v2-page-11.jpg', './donnees-page-1.jpg', './parrainage-vjtz-v3.jpg', './parrainage-vjtz-v3.pdf', './presentation-rousseau-conduite-v3.pdf', './presentation-v3-page-1.jpg', './presentation-v3-page-2.jpg', './presentation-v3-page-3.jpg', './prix-permis-montlucon-2026-12.pdf', './prix-permis-montlucon-2026-12.jpg', './volume-de-formation-v2.pdf', './volume-de-formation-v2-page-1.jpg'];
+const SHELL = ['./', './index.html', './app-v81.css', './app-v81.js', './logo-rc.webp', './evaluation.html', './bilan.html', './examen.html', './eleves.html', './vehicule.html', './questions.html', './questions.js', './les-100-questions-v2.pdf', './manifest.webmanifest', './vos-donnees-personnelles.pdf', './icon-192.png', './icon-512.png', './icon-maskable-v2.png', './questions-v2-page-01.jpg', './questions-v2-page-02.jpg', './questions-v2-page-03.jpg', './questions-v2-page-04.jpg', './questions-v2-page-05.jpg', './questions-v2-page-06.jpg', './questions-v2-page-07.jpg', './questions-v2-page-08.jpg', './questions-v2-page-09.jpg', './questions-v2-page-10.jpg', './questions-v2-page-11.jpg', './donnees-page-1.jpg', './parrainage-vjtz-v3.jpg', './parrainage-vjtz-v3.pdf', './presentation-rousseau-conduite-v3.pdf', './presentation-v3-page-1.jpg', './presentation-v3-page-2.jpg', './presentation-v3-page-3.jpg', './prix-permis-montlucon-2026-12.pdf', './prix-permis-montlucon-2026-12.jpg', './volume-de-formation-v2.pdf', './volume-de-formation-v2-page-1.jpg'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Montserrat:wght@600;700;800&display=swap';
 const isFont = url => url.startsWith('https://fonts.googleapis.com/') || url.startsWith('https://fonts.gstatic.com/');
 
@@ -43,12 +43,16 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Pages : réseau d'abord (mises à jour), copie enregistrée si hors connexion.
+  // Pages : la copie enregistrée s'affiche tout de suite (appli instantanée, même sans réseau),
+  // et la page est mise à jour en arrière-plan pour la prochaine ouverture.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req.url.split('?')[0], copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html'))));
+    const key = req.url.split('#')[0].split('?')[0];
+    e.respondWith(caches.open(CACHE).then(async c => {
+      const hit = await c.match(key, { ignoreSearch: true });
+      const net = fetch(req).then(res => { if (res && res.ok) c.put(key, res.clone()); return res; });
+      if (hit) { e.waitUntil(net.catch(() => null)); return hit; }
+      return net.catch(() => c.match('./index.html'));
+    }));
     return;
   }
 
