@@ -414,6 +414,13 @@ window.RC=(function(){
   function toggleLecon(lid){const log=list(K.hr),x=log.find(q=>q.id===lid);if(!x)return;x.off=!x.off;x.updatedAt=Date.now();set(K.hr,JSON.stringify(log))}
   const recordsOf=id=>({ev:list(K.ev).filter(x=>x.eleveId===id),ex:list(K.ex).filter(x=>x.eleveId===id),bi:list(K.bi).filter(x=>x.eleveId===id),de:list(K.de).filter(x=>x.eleveId===id),ca:carnet(id)});
 
+  /* cachet de l’entreprise sur les fiches (des span : les cases de signature encadrent chaque div) */
+  const CACHET={nom:'ROUSSEAU CONDUITE',qui:'Fabien Rousseau, EI',metier:'Enseignant de la conduite et de la sécurité routière',adresse:'1 Ter Rue Guy Môquet, 03630 Désertines',tel:'07 56 91 31 15',mail:'contact.rousseauconduite@gmail.com',siren:'104 359 385'};
+  function cachet(logo,aut){const C=CACHET,L=(t,st)=>`<span style="display:block;${st||''}">${t}</span>`;
+    return `<span class="rc-stamp" style="display:flex;align-items:center;gap:9px;flex:1;min-height:0;margin-top:3px;border:1.6px solid #22416D;border-radius:7px;padding:4px 8px 4px 5px;color:#22416D;line-height:1.24;text-align:left;overflow:hidden">`+
+      (logo?`<img src="${logo}" alt="" style="flex:none;width:60px;height:60px;min-width:0;object-fit:contain">`:'')+
+      `<span style="display:block;min-width:0;font-size:8.7px">`+L(C.nom,'font-weight:800;font-size:11.8px;letter-spacing:.05em')+L(C.qui,'font-weight:700')+L(C.metier)+L(C.adresse)+L(`Tél. ${C.tel}`)+L(C.mail)+
+      L(`SIREN ${C.siren}${aut?` · Autorisation n° ${esc(aut)}`:''}`,'font-weight:700')+`</span></span>`}
   /* sélecteur d'élève dans les fiches */
   let onPick=null,onClear=null;
   function pickerHTML(id){const e=eleve(id);
@@ -870,7 +877,7 @@ window.RC=(function(){
   syncAll();try{syncHeures()}catch(e){}
   return{num,budget,budgetSave,budgetCalc,encMonth,monthHours,fraisHT,veh,vehSave,vehStats,backup,restore,check,lastText,setToast:f=>{toast=f},
     eleves,eleve,link,addEleve,updateEleve,deleteEleve,deleteRecord,carnet,saveCarnet,syncHeures,heures,toggleLecon,jpegPdf,signe,signes,signDonnees,viewSigned,dpBlock,dpRemind,sendSigned,signedJpeg,signedPdf,recordsOf,full,norm,fr,FIELDS,pickerHTML,
-    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
+    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,cachet,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
 })();
 </script>
 <script>
@@ -1176,7 +1183,7 @@ table{border-collapse:collapse;width:100%}
 .grid td.lbl i{font-style:normal;font-weight:bold;color:#23798A;display:inline-block;min-width:24px}
 .leg1{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:9.4px;color:#33475C;margin:0 0 8px}.leg1 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .obs p{margin:2px 0}
-.sigs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;break-inside:avoid}.sigs div{border:1px solid #9AA9B6;border-radius:8px;height:54px;padding:4px;color:#5A6B7C;font-size:10.5px;display:flex;flex-direction:column}
+.sigs{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr);gap:8px;break-inside:avoid}.sigs div{border:1px solid #9AA9B6;border-radius:8px;height:116px;padding:4px;color:#5A6B7C;font-size:10.5px;display:flex;flex-direction:column}
 .sigs img{flex:1;min-height:0;min-width:0;width:100%;object-fit:contain}@media print{body{margin:0;padding:0;max-width:none}}</style>
 ${autoPrint?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</head><body>
 <header><img src="${LOGO}" alt=""><div><h1>Bilan de compétences</h1><p>Rousseau Conduite, élève venant d’une autre auto-école</p></div></header>
@@ -1197,7 +1204,7 @@ ${c.gaps.length?`<div>Validés au livret, à retravailler : ${c.gaps.map(it=>it.
 <table class="grid"><tr><th style="text-align:left;font-size:13px">Les 4 compétences du REMC</th><th class="liv">Livret</th>${LV.map(([x,l])=>`<th class="b-${x}">${l}</th>`).join('')}</tr>${rows}</table>
 <div class="leg1"><span><span class="dot b-na"></span><b>Non abordé</b> pas encore travaillé</span><span><span class="dot b-ec"></span><b>En cours</b> pas encore maîtrisé seul</span><span><span class="dot b-ac"></span><b>Acquis</b> maîtrisé seul et en situations variées</span><span><b style="color:#23798A">✓ Livret</b> validé par l’auto-école précédente</span></div>
 <div class="box obs"><h2>Observations</h2><p><b>Points forts :</b> ${esc(S.forts)||'&nbsp;'}</p><p><b>Axes de travail :</b> ${esc(S.travail)||'&nbsp;'}</p></div>
-<div class="sigs"><div>Signature enseignant${sig('formateur')}</div><div>Signature élève${sig('eleve')}</div></div>
+<div class="sigs"><div>Cachet de l’entreprise${RC.cachet(LOGO,S.autorisation)}</div><div>Signature enseignant${sig('formateur')}</div><div>Signature élève${sig('eleve')}</div></div>
 </body></html>`}
 function printFiche(){const url=URL.createObjectURL(new Blob([ficheHTML(true)],{type:'text/html'}));
   const w=window.open(url,'_blank');if(!w)toast('Autorisez les fenêtres pour imprimer');setTimeout(()=>URL.revokeObjectURL(url),60000)}

@@ -440,6 +440,13 @@ window.RC=(function(){
   function toggleLecon(lid){const log=list(K.hr),x=log.find(q=>q.id===lid);if(!x)return;x.off=!x.off;x.updatedAt=Date.now();set(K.hr,JSON.stringify(log))}
   const recordsOf=id=>({ev:list(K.ev).filter(x=>x.eleveId===id),ex:list(K.ex).filter(x=>x.eleveId===id),bi:list(K.bi).filter(x=>x.eleveId===id),de:list(K.de).filter(x=>x.eleveId===id),ca:carnet(id)});
 
+  /* cachet de l’entreprise sur les fiches (des span : les cases de signature encadrent chaque div) */
+  const CACHET={nom:'ROUSSEAU CONDUITE',qui:'Fabien Rousseau, EI',metier:'Enseignant de la conduite et de la sécurité routière',adresse:'1 Ter Rue Guy Môquet, 03630 Désertines',tel:'07 56 91 31 15',mail:'contact.rousseauconduite@gmail.com',siren:'104 359 385'};
+  function cachet(logo,aut){const C=CACHET,L=(t,st)=>`<span style="display:block;${st||''}">${t}</span>`;
+    return `<span class="rc-stamp" style="display:flex;align-items:center;gap:9px;flex:1;min-height:0;margin-top:3px;border:1.6px solid #22416D;border-radius:7px;padding:4px 8px 4px 5px;color:#22416D;line-height:1.24;text-align:left;overflow:hidden">`+
+      (logo?`<img src="${logo}" alt="" style="flex:none;width:60px;height:60px;min-width:0;object-fit:contain">`:'')+
+      `<span style="display:block;min-width:0;font-size:8.7px">`+L(C.nom,'font-weight:800;font-size:11.8px;letter-spacing:.05em')+L(C.qui,'font-weight:700')+L(C.metier)+L(C.adresse)+L(`Tél. ${C.tel}`)+L(C.mail)+
+      L(`SIREN ${C.siren}${aut?` · Autorisation n° ${esc(aut)}`:''}`,'font-weight:700')+`</span></span>`}
   /* sélecteur d'élève dans les fiches */
   let onPick=null,onClear=null;
   function pickerHTML(id){const e=eleve(id);
@@ -896,7 +903,7 @@ window.RC=(function(){
   syncAll();try{syncHeures()}catch(e){}
   return{num,budget,budgetSave,budgetCalc,encMonth,monthHours,fraisHT,veh,vehSave,vehStats,backup,restore,check,lastText,setToast:f=>{toast=f},
     eleves,eleve,link,addEleve,updateEleve,deleteEleve,deleteRecord,carnet,saveCarnet,syncHeures,heures,toggleLecon,jpegPdf,signe,signes,signDonnees,viewSigned,dpBlock,dpRemind,sendSigned,signedJpeg,signedPdf,recordsOf,full,norm,fr,FIELDS,pickerHTML,
-    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
+    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,cachet,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
 })();
 </script>
 <script>

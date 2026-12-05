@@ -375,6 +375,13 @@ window.RC=(function(){
   function toggleLecon(lid){const log=list(K.hr),x=log.find(q=>q.id===lid);if(!x)return;x.off=!x.off;x.updatedAt=Date.now();set(K.hr,JSON.stringify(log))}
   const recordsOf=id=>({ev:list(K.ev).filter(x=>x.eleveId===id),ex:list(K.ex).filter(x=>x.eleveId===id),bi:list(K.bi).filter(x=>x.eleveId===id),de:list(K.de).filter(x=>x.eleveId===id),ca:carnet(id)});
 
+  /* cachet de l’entreprise sur les fiches (des span : les cases de signature encadrent chaque div) */
+  const CACHET={nom:'ROUSSEAU CONDUITE',qui:'Fabien Rousseau, EI',metier:'Enseignant de la conduite et de la sécurité routière',adresse:'1 Ter Rue Guy Môquet, 03630 Désertines',tel:'07 56 91 31 15',mail:'contact.rousseauconduite@gmail.com',siren:'104 359 385'};
+  function cachet(logo,aut){const C=CACHET,L=(t,st)=>`<span style="display:block;${st||''}">${t}</span>`;
+    return `<span class="rc-stamp" style="display:flex;align-items:center;gap:9px;flex:1;min-height:0;margin-top:3px;border:1.6px solid #22416D;border-radius:7px;padding:4px 8px 4px 5px;color:#22416D;line-height:1.24;text-align:left;overflow:hidden">`+
+      (logo?`<img src="${logo}" alt="" style="flex:none;width:60px;height:60px;min-width:0;object-fit:contain">`:'')+
+      `<span style="display:block;min-width:0;font-size:8.7px">`+L(C.nom,'font-weight:800;font-size:11.8px;letter-spacing:.05em')+L(C.qui,'font-weight:700')+L(C.metier)+L(C.adresse)+L(`Tél. ${C.tel}`)+L(C.mail)+
+      L(`SIREN ${C.siren}${aut?` · Autorisation n° ${esc(aut)}`:''}`,'font-weight:700')+`</span></span>`}
   /* sélecteur d'élève dans les fiches */
   let onPick=null,onClear=null;
   function pickerHTML(id){const e=eleve(id);
@@ -831,7 +838,7 @@ window.RC=(function(){
   syncAll();try{syncHeures()}catch(e){}
   return{num,budget,budgetSave,budgetCalc,encMonth,monthHours,fraisHT,veh,vehSave,vehStats,backup,restore,check,lastText,setToast:f=>{toast=f},
     eleves,eleve,link,addEleve,updateEleve,deleteEleve,deleteRecord,carnet,saveCarnet,syncHeures,heures,toggleLecon,jpegPdf,signe,signes,signDonnees,viewSigned,dpBlock,dpRemind,sendSigned,signedJpeg,signedPdf,recordsOf,full,norm,fr,FIELDS,pickerHTML,
-    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
+    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,cachet,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
 })();
 </script>
 <script>
@@ -1195,7 +1202,7 @@ table{border-collapse:collapse;width:100%}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .legend li{list-style:none;margin:0;font-size:9.4px}
 .leg1{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:9.4px;color:#33475C;margin:0 0 8px}.leg1 .dot{width:9px;height:9px;margin-right:4px}.legend{padding-left:0}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-2px}
-.sigs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;break-inside:avoid}.sigs div{border:1px solid #9AA9B6;border-radius:8px;height:62px;padding:4px;color:#5A6B7C;font-size:10.5px;display:flex;flex-direction:column}
+.sigs{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr);gap:8px;break-inside:avoid}.sigs div{border:1px solid #9AA9B6;border-radius:8px;height:116px;padding:4px;color:#5A6B7C;font-size:10.5px;display:flex;flex-direction:column}
 .sigs img{flex:1;min-height:0;min-width:0;width:100%;object-fit:contain}@media print{body{margin:0;padding:0;max-width:none}}</style>
 ${autoPrint?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</head><body>
 <header><img src="${LOGO}" alt=""><div><h1>Examen blanc de la conduite</h1><p>Rousseau Conduite</p></div></header>
@@ -1220,7 +1227,7 @@ ${autoRows.replace(/<tr><td class="lbl">(.*?)<\/td>(<td class="lv c0.*?<\/td>)(<
   return `<div class="box"><h2>Vérifications : série n°${q.n}</h2>${[['tech',q.t==='i'?'Intérieur':'Extérieur',q.v],['secu','Sécurité routière',q.s],['secours','Premiers secours',q.p]].map(([k,l,qa])=>`<div style="margin:1px 0"><b>${ok(k)} ${l} :</b> ${esc(qa[0])}</div>`).join('')}</div>`})()}
 <div class="box"><h2>Manœuvres</h2><div>1 (imposée) : ${esc(manTxt('man1'))}</div><div>2 (au choix) : ${esc(manTxt('man2'))}</div>${S.elim.on?`<div style="margin-top:3px;color:#D6424A"><b>Erreur éliminatoire :</b> ${esc(elimTxt()||'oui')}</div>`:''}</div></div>
 <div class="leg1">${NOTATION.map(([col,l,t])=>`<span><span class="dot" style="background:${{E:'#E5484D','0':'#F2A33A','1':'#F8CB94','2':'#FCE3A0','3':'#5DAE5A'}[col]}"></span><b>${l}</b> ${t.split(' : ')[0].split(',')[0]}</span>`).join('')}</div>
-<div class="sigs"><div>Signature enseignant${sig('formateur')}</div><div>Signature élève${sig('eleve')}</div></div>
+<div class="sigs"><div>Cachet de l’entreprise${RC.cachet(LOGO,S.autorisation)}</div><div>Signature enseignant${sig('formateur')}</div><div>Signature élève${sig('eleve')}</div></div>
 </body></html>`}
 function saveFile(filename,data,type){const blob=new Blob([data],{type});const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
