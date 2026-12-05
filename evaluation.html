@@ -342,13 +342,18 @@ window.RC=(function(){
   function toggleLecon(lid){const log=list(K.hr),x=log.find(q=>q.id===lid);if(!x)return;x.off=!x.off;x.updatedAt=Date.now();set(K.hr,JSON.stringify(log))}
   const recordsOf=id=>({ev:list(K.ev).filter(x=>x.eleveId===id),ex:list(K.ex).filter(x=>x.eleveId===id),bi:list(K.bi).filter(x=>x.eleveId===id),de:list(K.de).filter(x=>x.eleveId===id),ca:carnet(id)});
 
+  /* site internet */
+  const SITE={url:'https://www.rousseau-conduite.fr/',court:'rousseau-conduite.fr',title:'Mon site internet',sub:'rousseau-conduite.fr : présentation, étapes et contact',
+    text:'Bonjour,\n\nVoici mon site, avec ma présentation, les étapes pour vous inscrire et mes coordonnées : https://www.rousseau-conduite.fr/\n\nFabien\nRousseau Conduite'};
+  const shareSite=()=>shareText('Rousseau Conduite',SITE.text);
+  async function copySite(){toast(await copyText(SITE.url)?'Lien du site copié':'Copie impossible ici')}
   /* cachet de l’entreprise sur les fiches (des span : les cases de signature encadrent chaque div) */
-  const CACHET={nom:'ROUSSEAU CONDUITE',qui:'Fabien Rousseau, EI',metier:'Enseignant de la conduite et de la sécurité routière',adresse:'1 Ter Rue Guy Môquet, 03630 Désertines',tel:'07 56 91 31 15',mail:'contact.rousseauconduite@gmail.com',siren:'104 359 385'};
+  const CACHET={nom:'ROUSSEAU CONDUITE',qui:'Fabien Rousseau, EI',metier:'Enseignant de la conduite et de la sécurité routière',adresse:'1 Ter Rue Guy Môquet, 03630 Désertines',tel:'07 56 91 31 15',mail:'contact.rousseauconduite@gmail.com',site:'www.rousseau-conduite.fr',siret:'104 359 385 00010'};
   function cachet(logo,aut){const C=CACHET,L=(t,st)=>`<span style="display:block;${st||''}">${t}</span>`;
     return `<span class="rc-stamp" style="display:flex;align-items:center;gap:9px;flex:1;min-height:0;margin-top:3px;border:1.6px solid #22416D;border-radius:7px;padding:4px 8px 4px 5px;color:#22416D;line-height:1.24;text-align:left;overflow:hidden">`+
       (logo?`<img src="${logo}" alt="" style="flex:none;width:60px;height:60px;min-width:0;object-fit:contain">`:'')+
-      `<span style="display:block;min-width:0;font-size:8.7px">`+L(C.nom,'font-weight:800;font-size:11.8px;letter-spacing:.05em')+L(C.qui,'font-weight:700')+L(C.metier)+L(C.adresse)+L(`Tél. ${C.tel}`)+L(C.mail)+
-      L(`SIREN ${C.siren}${aut?` · Autorisation n° ${esc(aut)}`:''}`,'font-weight:700')+`</span></span>`}
+      `<span style="display:block;min-width:0;font-size:8.7px">`+L(C.nom,'font-weight:800;font-size:11.8px;letter-spacing:.05em')+L(C.qui,'font-weight:700')+L(C.metier)+L(C.adresse)+L(`Tél. ${C.tel} · ${C.site}`)+L(C.mail)+
+      L(`SIRET ${C.siret}`,'font-weight:700')+(aut?L(`Autorisation d’enseigner n° ${esc(aut)}`,'font-weight:700'):'')+`</span></span>`}
   /* sélecteur d'élève dans les fiches */
   let onPick=null,onClear=null;
   function pickerHTML(id){const e=eleve(id);
@@ -492,7 +497,7 @@ window.RC=(function(){
   function closeShare(){if(shm){shm.remove();shm=null;document.documentElement.style.overflow=''}}
   const pages=(b,n,pad)=>Array.from({length:n},(_,i)=>`${b}-${pad?String(i+1).padStart(2,'0'):i+1}.jpg`);
   const DOCS=[{url:'presentation-rousseau-conduite-v3.pdf',title:'Présentation et inscription',sub:'3 pages : qui je suis, les 5 étapes pour s’inscrire, les infos pratiques',jpg:pages('presentation-v3-page',3),
-     text:'Bonjour,\n\nComme convenu au téléphone, voici ma présentation et les étapes pour vous inscrire. Vous y trouverez aussi les points de rendez-vous et les liens utiles.\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
+     text:'Bonjour,\n\nComme convenu au téléphone, voici ma présentation et les étapes pour vous inscrire. Vous y trouverez aussi les points de rendez-vous et les liens utiles. Mon site : https://www.rousseau-conduite.fr/\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
     {url:'prix-permis-montlucon-2026-12.pdf',title:'Prix du permis à Montluçon',sub:'1 page, comparatif des prix au 4 décembre 2026',jpg:['prix-permis-montlucon-2026-12.jpg'],
      text:'Bonjour,\n\nVoici le comparatif des prix du permis B à Montluçon : avec mon code promo, vous économisez de 466 € à 558 € par rapport aux auto-écoles du secteur (prix relevés le 4 décembre 2026).\n\nN’hésitez pas à me contacter si vous avez la moindre question.\n\nFabien\nRousseau Conduite'},
     {url:'volume-de-formation-v2.pdf',title:'Volume de formation',sub:'1 page, les heures proposées selon le résultat',jpg:pages('volume-de-formation-v2-page',1),
@@ -805,7 +810,7 @@ window.RC=(function(){
   syncAll();try{syncHeures()}catch(e){}
   return{num,budget,budgetSave,budgetCalc,encMonth,monthHours,fraisHT,veh,vehSave,vehStats,backup,restore,check,lastText,setToast:f=>{toast=f},
     eleves,eleve,link,addEleve,updateEleve,deleteEleve,deleteRecord,carnet,saveCarnet,syncHeures,heures,toggleLecon,jpegPdf,signe,signes,signDonnees,viewSigned,dpBlock,dpRemind,sendSigned,signedJpeg,signedPdf,recordsOf,full,norm,fr,FIELDS,pickerHTML,
-    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,cachet,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
+    setPicker:(p,c)=>{onPick=p;onClear=c},T,openShare,fichePdf,ficheJpeg,shareDoc,downloadDoc,shareImages,pickFormat,downloadFiche,fileName,downloadFile,shareText,shareFile,DOCS,cachet,SITE,shareSite,copySite,frDate:iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`}};
 })();
 </script>
 <script>
@@ -1261,7 +1266,7 @@ h3{color:#22416D;font-size:12px;margin:0 0 4px}.sec{border-top:1px solid #C9D5DC
 .cols{display:grid;grid-template-columns:repeat(5,auto);gap:2px 14px;line-height:1.35}.cols div b{display:block;color:#5A6B7C;font-weight:normal;margin-bottom:2px}
 table{border-collapse:collapse;width:100%}td,th{padding:1px 4px;text-align:left}.c{text-align:center;width:28px}
 .res{display:flex;gap:10px;align-items:center}.res .bx{border:1.5px solid #22416D;padding:2px 14px;font-weight:bold;min-width:40px;text-align:center}
-.boxes{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px;break-inside:avoid}.boxes div{border:1px solid #9AA9B6;border-radius:6px;height:116px;padding:4px;color:#5A6B7C;font-size:10px;display:flex;flex-direction:column}
+.boxes{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px;break-inside:avoid}.boxes div{border:1px solid #9AA9B6;border-radius:6px;height:126px;padding:4px;color:#5A6B7C;font-size:10px;display:flex;flex-direction:column}
 .boxes img{flex:1;min-height:0;min-width:0;width:100%;object-fit:contain}.fine{font-size:10.5px;font-style:italic;color:#5A6B7C}
 @media print{body{margin:0;padding:0;max-width:none}}</style>${autoPrint?'<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script>':''}</head><body>
 <header><img src="${LOGO}" alt=""><div><h1>Fiche d’évaluation de départ</h1><p>Rousseau Conduite</p></div></header>
