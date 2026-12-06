@@ -1,0 +1,10 @@
+{
+  // Hébergement de l'appli Rousseau Conduite sur Cloudflare (fichiers statiques, aucun code serveur)
+  "name": "rousseau-conduite",
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    "directory": "./",
+    "html_handling": "none",
+    "not_found_handling": "single-page-application"
+  }
+}
